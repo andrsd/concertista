@@ -63,7 +63,7 @@ setup(
     license='LICENSE',
     description=consts.DESCRIPTION,
     install_requires=[
-        'PyQt5==5.13.1',
+        'PyQt5>=5.13.1',
         'pyaml==20.4.0',
         'spotipy==2.25.2',
         'Flask==3.1.3',
