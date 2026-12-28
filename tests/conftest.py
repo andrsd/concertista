@@ -6,6 +6,8 @@ from unittest.mock import MagicMock
 def main_window(qtbot):
     from concertista.MainWindow import MainWindow
     main = MainWindow()
+    # qtbot closes each widget after the test. Don't exit pytest on close.
+    main.closeEvent = lambda event: event.accept()
     qtbot.addWidget(main)
     yield main
 

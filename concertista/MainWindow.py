@@ -307,6 +307,17 @@ class MainWindow(QtWidgets.QMainWindow):
                 break
         return uris
 
+    def startStation(self, piece_ids):
+        """
+        Give Spotify time to switch tracks before refreshing the player.
+        """
+        uris = self.randomizePieces(piece_ids)
+        self._spotify.start_playback(
+            device_id=self._active_device_id,
+            uris=uris)
+        QtCore.QTimer.singleShot(
+            self.UPDATE_DELAY_MS, self.updateCurrentlyPlaying)
+
     def onNewStation(self):
         """
         Start to listen to new music
@@ -320,10 +331,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 pieces = self._preferences_window.user_selection
 
             if len(pieces) > 0:
-                uris = self.randomizePieces(list(pieces.keys()))
-                self._spotify.start_playback(
-                    device_id=self._active_device_id,
-                    uris=uris)
+                self.startStation(list(pieces.keys()))
         else:
             self.reportUnknownDeviceId()
 
@@ -341,16 +349,9 @@ class MainWindow(QtWidgets.QMainWindow):
             type = self._station_search_dlg.db_item['type']
             id = self._station_search_dlg.db_item['id']
             if type == 'piece':
-                uris = self.randomizePieces([id])
-                self._spotify.start_playback(
-                    device_id=self._active_device_id,
-                    uris=uris)
+                self.startStation([id])
             elif type == 'composer':
-                piece_ids = self._db.get_composer_pieces(id)
-                uris = self.randomizePieces(piece_ids)
-                self._spotify.start_playback(
-                    device_id=self._active_device_id,
-                    uris=uris)
+                self.startStation(self._db.get_composer_pieces(id))
         else:
             self.reportUnknownDeviceId()
 
