@@ -16,17 +16,21 @@ def test_randomize_pieces(pcs_mock, main_window):
     assert uris[1] == 'spotify:track:4'
 
 
-def test_on_new_station_all_lib(main_window):
+@patch('PyQt5.QtCore.QTimer.singleShot')
+def test_on_new_station_all_lib(tmr, main_window):
     spotify = MagicMock()
     main_window._active_device_id = 1
     main_window._spotify = spotify
     main_window.onNewStation()
 
     spotify.start_playback.assert_called_once()
+    tmr.assert_called_once_with(
+        main_window.UPDATE_DELAY_MS, main_window.updateCurrentlyPlaying)
 
 
+@patch('PyQt5.QtCore.QTimer.singleShot')
 @patch('concertista.MainWindow.MainWindow.randomizePieces')
-def test_on_new_station_subset_lib(rnd_pcs_mock, main_window):
+def test_on_new_station_subset_lib(rnd_pcs_mock, tmr, main_window):
     rnd_pcs_mock.return_value = ['a:b:c']
 
     spotify = MagicMock()
@@ -39,6 +43,22 @@ def test_on_new_station_subset_lib(rnd_pcs_mock, main_window):
     main_window.onNewStation()
 
     spotify.start_playback.assert_called_once()
+    tmr.assert_called_once_with(
+        main_window.UPDATE_DELAY_MS, main_window.updateCurrentlyPlaying)
+
+
+@patch('PyQt5.QtCore.QTimer.singleShot')
+def test_on_new_station_empty_selection(tmr, main_window):
+    main_window._active_device_id = 1
+    main_window._spotify = MagicMock()
+    main_window._preferences_window = MagicMock()
+    main_window._preferences_window.music_library.checkedId.return_value = \
+        PreferencesWindow.MUSIC_LIBRARY_PORTION
+    main_window._preferences_window.user_selection = {}
+    main_window.onNewStation()
+
+    main_window._spotify.start_playback.assert_not_called()
+    tmr.assert_not_called()
 
 
 @patch('concertista.MainWindow.MainWindow.reportUnknownDeviceId')
@@ -115,8 +135,9 @@ def test_on_station_search(main_window):
     main_window._station_search_dlg.open.assert_called_once()
 
 
+@patch('PyQt5.QtCore.QTimer.singleShot')
 @patch('concertista.MainWindow.MainWindow.randomizePieces')
-def test_on_station_search_play_piece(rnd_pcs, main_window):
+def test_on_station_search_play_piece(rnd_pcs, tmr, main_window):
     spotify = MagicMock()
     main_window._spotify = spotify
 
@@ -131,12 +152,16 @@ def test_on_station_search_play_piece(rnd_pcs, main_window):
     main_window.onStationSearchPlay()
 
     spotify.start_playback.assert_called_once_with(device_id=1, uris=['a:b:c'])
+    tmr.assert_called_once_with(
+        main_window.UPDATE_DELAY_MS, main_window.updateCurrentlyPlaying)
 
 
+@patch('PyQt5.QtCore.QTimer.singleShot')
 @patch('concertista.MainWindow.MainWindow.randomizePieces')
-def test_on_station_search_play_composer(rnd_pcs, main_window):
+def test_on_station_search_play_composer(rnd_pcs, tmr, main_window):
     spotify = MagicMock()
     main_window._spotify = spotify
+    main_window._db.get_composer_pieces = MagicMock(return_value=[1])
 
     rnd_pcs.return_value = ['a:b:c']
 
@@ -149,6 +174,8 @@ def test_on_station_search_play_composer(rnd_pcs, main_window):
     main_window.onStationSearchPlay()
 
     spotify.start_playback.assert_called_once_with(device_id=1, uris=['a:b:c'])
+    tmr.assert_called_once_with(
+        main_window.UPDATE_DELAY_MS, main_window.updateCurrentlyPlaying)
 
 
 @patch('concertista.MainWindow.MainWindow.reportUnknownDeviceId')
